@@ -92,6 +92,10 @@ ul.roots b{font-family:var(--f-math);color:var(--root)}
 .opt.ok{border-color:var(--yint);background:var(--ok-bg)}
 .opt.bad{border-color:var(--root);background:var(--bad-bg)}
 .opt:disabled{cursor:default;color:inherit}
+.trig{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.trig{grid-template-columns:minmax(0,1fr)}}
+#t-cv{aspect-ratio:16/11}
+.pick{border-style:solid;color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .go{border:0;border-radius:10px;background:var(--ink);color:var(--paper);padding:9px 16px;font-weight:600}
 .score{font:600 14px var(--f-math);color:var(--ink-soft)}
@@ -156,21 +160,40 @@ ul.roots b{font-family:var(--f-math);color:var(--root)}
 
   <section id="desafio" class="block" hidden>
     <div class="row" style="justify-content:space-between">
-      <h2>¿Cuál de los gráficos es f(x)?</h2>
+      <div class="seg" id="ch-mode">
+        <button data-m="poli" aria-pressed="true">Polinomios</button>
+        <button data-m="trig" aria-pressed="false">Trigonometría</button>
+        <button data-m="mix" aria-pressed="false">Mezclado</button>
+      </div>
       <span class="score" id="score">Aciertos: 0 de 0</span>
     </div>
-    <p class="statement" id="statement"></p>
-    <div class="opts" id="opts"></div>
-    <div id="stepb" class="panel" hidden>
-      <h2>Ahora escribí su ecuación factorizada</h2>
-      <div class="math" style="font-size:18px" id="b-form"></div>
-      <div class="row">
-        <label for="ans-a" class="math">a =</label>
-        <input id="ans-a" class="num" style="width:110px" type="text" inputmode="text" autocomplete="off" placeholder="ej: 1/2">
-        <button class="go" id="check-a">Comprobar</button>
+
+    <div id="poly-ch" class="block">
+      <h2>¿Cuál de los gráficos es f(x)?</h2>
+      <p class="statement" id="statement"></p>
+      <div class="opts" id="opts"></div>
+      <div id="stepb" class="panel" hidden>
+        <h2>Ahora escribí su ecuación factorizada</h2>
+        <div class="math" style="font-size:18px" id="b-form"></div>
+        <div class="row">
+          <label for="ans-a" class="math">a =</label>
+          <input id="ans-a" class="num" style="width:110px" type="text" inputmode="text" autocomplete="off" placeholder="ej: 1/2">
+          <button class="go" id="check-a">Comprobar</button>
+        </div>
+        <div id="b-feedback" class="feedback" hidden></div>
       </div>
-      <div id="b-feedback" class="feedback" hidden></div>
     </div>
+
+    <div id="trig-ch" class="trig" hidden>
+      <div class="block">
+        <h2>Triángulos que no son rectángulos</h2>
+        <p class="statement" id="t-statement"></p>
+        <div class="canvasbox"><canvas id="t-cv" aria-label="Diagrama del problema"></canvas></div>
+        <p class="hint">Calculadora en grados (DEG). Redondeá a un decimal.</p>
+      </div>
+      <div class="block" id="t-steps"></div>
+    </div>
+
     <div class="row">
       <button class="go" id="next">Otro ejercicio</button>
       <button class="plain" id="open-in" hidden>Verlo en el graficador</button>
@@ -525,17 +548,130 @@ $('check-a').onclick=()=>{
   fb.innerHTML=ch.aTries<2?'Todavía no. Pista: usá el dato <span class="math">f(0) = '+fmt(t.f0)+'</span>. Reemplazá x por 0 en la fórmula y despejá a.':'<b>No era ese.</b> '+working();
   if(ch.aTries>=2)$('open-in').hidden=false};
 $('ans-a').addEventListener('keydown',e=>{if(e.key==='Enter')$('check-a').click()});
-$('next').onclick=newChallenge;
+$('next').onclick=()=>nextChallenge();
 $('open-in').onclick=()=>{const t=ch.target;st.builder={a:t.a,roots:t.roots.map(o=>({r:o.r,m:o.m}))};st.mode='raices';showMode();renderRows();showTab('explorar');fromBuilder(true)};
+
+/* ---------- desafio: trigonometria ---------- */
+const DG=Math.PI/180,sind=x=>Math.sin(x*DG),cosd=x=>Math.cos(x*DG),f1=v=>fmtDec(v,1),f3=v=>fmtDec(v,3);
+const tg={ex:null,i:0,clean:true,tries:0};
+function genTrig(force){
+  const kind=force||rnd(['senoAng','senoAng','senoLado','coseno']);
+  const who=rnd(['Dos globos aerostáticos','Dos drones','Dos barriletes']);
+  let d,AP,BP,a,b,p;
+  for(;;){
+    if(kind==='senoAng'){d=rnd([40,50,60,70,80]);b=rnd([35,40,45,50,55]);const p0=180-b-(40+Math.random()*30);if(p0>=86||p0<50)continue;
+      AP=Math.round(d*sind(b)/sind(p0));const s=d*sind(b)/AP;if(s>.99||AP===d)continue;p=Math.asin(s)/DG;a=180-b-p;if(a<35)continue;BP=d*sind(a)/sind(p);break}
+    if(kind==='senoLado'){d=rnd([40,50,60,80,100]);a=rnd([40,45,50,55,60,65]);b=rnd([35,40,45,50,55,60]);p=180-a-b;if(a===b||p<40||p>100)continue;
+      AP=d*sind(b)/sind(p);BP=d*sind(a)/sind(p);break}
+    AP=rnd([24,28,30,32,36,40]);BP=AP+rnd([4,6,8,10,12]);p=rnd([50,60,65,70,75,80]);
+    d=Math.sqrt(AP*AP+BP*BP-2*AP*BP*cosd(p));b=Math.asin(AP*sind(p)/d)/DG;a=180-p-b;if(a<80)break}
+  const h=AP*sind(a),ex={kind,d,h,A:{x:0,y:h},B:{x:d,y:h},P:{x:AP*cosd(a),y:0}};
+  const base=who+', situados en los puntos <i>A</i> y <i>B</i>, flotan a la misma altura. Dos cuerdas rectas, <i>AP</i> y <i>BP</i>, están atadas a un punto <i>P</i> del suelo. ';
+  const elevWork='Como <i>AB</i> es paralela al suelo, el ángulo de elevación y <i>PÂB</i> son alternos internos entre paralelas: miden lo mismo.';
+  const noPit='No hay ángulo recto, así que Pitágoras no sirve. ';
+  if(kind==='senoAng'){
+    ex.statement=base+'Están a '+d+' m de distancia entre sí, <i>AP</i> mide '+AP+' m y el ángulo <i>AB̂P</i> mide '+b+'°. El ángulo <i>AP̂B</i> es agudo.';
+    ex.sides={AB:d+' m',AP:AP+' m'};
+    ex.arcs=i=>i===0?[{at:'B',text:b+'°'},{at:'E',text:'1',hot:1},{at:'P',text:'2',hot:1},{at:'A',text:'3',hot:1}]
+      :[{at:'B',text:b+'°'},{at:'E',text:i>2?'α = '+f1(a)+'°':'α',hot:1},...(i>1?[{at:'P',text:f1(p)+'°'}]:[])];
+    ex.steps=[
+      {q:'¿Cuál de los ángulos numerados es el ángulo de elevación de <i>A</i> desde <i>P</i>?',opts:['Ángulo 1','Ángulo 2','Ángulo 3'],correct:0,
+        hint:'el ángulo de elevación se mide parado en <i>P</i>, desde la horizontal (el suelo) hasta la línea por la que mirás a <i>A</i>.',
+        work:'Es el 1: nace en <i>P</i>, arranca en la horizontal del suelo y sube hasta la cuerda <i>PA</i>. El 2 es el ángulo entre las dos cuerdas y el 3 está en <i>A</i> (vale lo mismo que el 1, pero no es el de elevación).'},
+      {q:'Hallá la medida del ángulo <i>AP̂B</i>.',unit:'°',ans:[p],tol:.6,
+        hint:noPit+'Conocés un lado y el ángulo que tiene enfrente (<i>AP</i> y <i>B̂</i>): teorema del seno.',
+        work:noPit+'Teorema del seno: <span class="math">sen P̂ / '+d+' = sen '+b+'° / '+AP+'</span>, entonces <span class="math">sen P̂ = '+d+' · sen '+b+'° / '+AP+' = '+f3(sind(p))+'</span> y <span class="math">P̂ = '+f1(p)+'°</span> (el agudo, como dice el enunciado).'},
+      {q:'Hallá la medida del ángulo de elevación de <i>A</i> desde <i>P</i>.',unit:'°',ans:[a,180-b-Math.round(p*10)/10,180-b-Math.round(p)],tol:.6,
+        hint:'primero sacá <i>PÂB</i> con la suma de ángulos del triángulo (180°). Después mirá las paralelas: <i>AB</i> y el suelo.',
+        work:'<span class="math">PÂB = 180° − '+b+'° − '+f1(p)+'° = '+f1(a)+'°</span>. '+elevWork+' <span class="math">α = '+f1(a)+'°</span>.'}]}
+  else if(kind==='senoLado'){
+    ex.statement=base+'Están a '+d+' m de distancia entre sí, el ángulo <i>PÂB</i> mide '+a+'° y el ángulo <i>AB̂P</i> mide '+b+'°.';
+    ex.sides={AB:d+' m'};
+    ex.arcs=i=>[{at:'A',text:a+'°'},{at:'B',text:b+'°'},...(i>0?[{at:'P',text:p+'°'}]:[])];
+    ex.steps=[
+      {q:'Hallá la medida del ángulo <i>AP̂B</i>.',unit:'°',ans:[p],tol:.2,hint:'los tres ángulos de un triángulo suman 180°.',
+        work:'<span class="math">P̂ = 180° − '+a+'° − '+b+'° = '+p+'°</span>.'},
+      {q:'Hallá la longitud de la cuerda <i>AP</i>.',unit:'m',ans:[AP],tol:.6,
+        hint:noPit+'<i>AP</i> está enfrente de <i>B̂</i>, y <i>AB</i> está enfrente de <i>P̂</i>: teorema del seno.',
+        work:noPit+'Teorema del seno: <span class="math">AP / sen '+b+'° = '+d+' / sen '+p+'°</span>, entonces <span class="math">AP = '+d+' · sen '+b+'° / sen '+p+'° = '+f1(AP)+' m</span>.'},
+      {q:'¿A qué altura del suelo están flotando?',unit:'m',ans:[h,Math.round(AP*10)/10*sind(a),Math.round(AP)*sind(a)],tol:.6,
+        hint:'bajá la altura desde <i>A</i> hasta el suelo: queda un triángulo rectángulo con hipotenusa <i>AP</i>. El ángulo en <i>P</i> de ese triángulo es el de elevación, que mide lo mismo que <i>PÂB</i>.',
+        work:elevWork+' En el triángulo rectángulo que se arma bajando la altura desde <i>A</i>: <span class="math">h = AP · sen '+a+'° = '+f1(AP)+' · '+f3(sind(a))+' = '+f1(h)+' m</span>.'}]}
+  else{
+    ex.statement=base+'<i>AP</i> mide '+AP+' m, <i>BP</i> mide '+BP+' m y el ángulo <i>AP̂B</i> mide '+p+'°.';
+    ex.sides={AP:AP+' m',BP:BP+' m'};
+    ex.arcs=i=>[{at:'P',text:p+'°'},...(i>1?[{at:'B',text:f1(b)+'°'}]:[]),...(i>1?[{at:'E',text:i>2?'α = '+f1(a)+'°':'α',hot:1}]:[])];
+    ex.steps=[
+      {q:'Hallá la distancia <i>AB</i> entre los dos.',unit:'m',ans:[d],tol:.6,
+        hint:noPit+'Tenés dos lados y el ángulo que forman entre ellos: teorema del coseno.',
+        work:noPit+'Teorema del coseno: <span class="math">AB² = '+AP+'² + '+BP+'² − 2 · '+AP+' · '+BP+' · cos '+p+'° = '+f1(d*d)+'</span>, entonces <span class="math">AB = '+f1(d)+' m</span>.'},
+      {q:'Hallá la medida del ángulo <i>AB̂P</i>.',unit:'°',ans:[b],tol:.7,
+        hint:'ya tenés un lado con su ángulo opuesto (<i>AB</i> y <i>P̂</i>): ahora sí, teorema del seno.',
+        work:'Teorema del seno: <span class="math">sen B̂ / '+AP+' = sen '+p+'° / '+f1(d)+'</span>, entonces <span class="math">sen B̂ = '+f3(sind(b))+'</span> y <span class="math">B̂ = '+f1(b)+'°</span>. Es agudo porque está enfrente del lado más corto.'},
+      {q:'Hallá el ángulo de elevación de <i>A</i> desde <i>P</i> (marcado α).',unit:'°',ans:[a,180-p-Math.round(b*10)/10,180-p-Math.round(b)],tol:.7,
+        hint:'sacá <i>PÂB</i> con la suma de ángulos (180°) y mirá las paralelas: <i>AB</i> y el suelo.',
+        work:'<span class="math">PÂB = 180° − '+p+'° − '+f1(b)+'° = '+f1(a)+'°</span>. '+elevWork+' <span class="math">α = '+f1(a)+'°</span>.'}]}
+  return ex}
+function drawTri(){
+  const ex=tg.ex,c=$('t-cv');if(!ex)return;
+  const css=getComputedStyle(c),col=n=>css.getPropertyValue(n).trim(),W=c.clientWidth,H=c.clientHeight;if(!W||!H)return;
+  const dpr=window.devicePixelRatio||1;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const ink=col('--ink'),soft=col('--ink-soft'),paper=col('--paper'),hot=col('--root');
+  g.fillStyle=paper;g.fillRect(0,0,W,H);
+  const mx=58,top=62,bot=40,sc=Math.min((W-2*mx)/ex.d,(H-top-bot)/ex.h),ox=(W-ex.d*sc)/2,oy=top+(H-top-bot-ex.h*sc)/2;
+  const S=q=>({x:ox+q.x*sc,y:oy+(ex.h-q.y)*sc}),A=S(ex.A),B=S(ex.B),Pt=S(ex.P);
+  const text=(t,x,y,cl,al,f)=>{g.font=f||'600 13px "JetBrains Mono",ui-monospace,monospace';g.textAlign=al||'center';g.lineWidth=4;g.strokeStyle=paper;g.strokeText(t,x,y);g.fillStyle=cl;g.fillText(t,x,y)};
+  g.setLineDash([6,5]);g.strokeStyle=soft;g.lineWidth=1;g.beginPath();g.moveTo(10,Pt.y);g.lineTo(W-10,Pt.y);g.stroke();g.setLineDash([]);
+  text('suelo',W-12,Pt.y-6,soft,'right','12px "Inter",sans-serif');
+  for(const q of[A,B]){g.strokeStyle=soft;g.lineWidth=1;g.beginPath();g.moveTo(q.x-5,q.y-12);g.lineTo(q.x,q.y);g.lineTo(q.x+5,q.y-12);g.stroke();
+    g.beginPath();g.arc(q.x,q.y-24,13,0,7);g.fillStyle=col('--curve');g.fill();g.fillStyle=ink;g.fillRect(q.x-3,q.y-4,6,5)}
+  g.strokeStyle=ink;g.lineWidth=2;g.lineJoin='round';g.beginPath();g.moveTo(A.x,A.y);g.lineTo(B.x,B.y);g.lineTo(Pt.x,Pt.y);g.closePath();g.stroke();
+  const V={A:[A,B,Pt],B:[B,A,Pt],P:[Pt,A,B],E:[Pt,{x:Pt.x-50,y:Pt.y},A]};
+  for(const m of ex.arcs(tg.i)){const [v,u,w]=V[m.at],a1=Math.atan2(u.y-v.y,u.x-v.x);let df=Math.atan2(w.y-v.y,w.x-v.x)-a1;
+    while(df>Math.PI)df-=2*Math.PI;while(df<-Math.PI)df+=2*Math.PI;const r=m.at==='E'?34:m.at==='P'?24:30;
+    g.strokeStyle=m.hot?hot:ink;g.lineWidth=m.hot?2.5:1.5;g.beginPath();g.arc(v.x,v.y,r,a1,a1+df,df<0);g.stroke();
+    const mid=a1+df/2,lr=r+(m.text.length>4?30:16);
+    text(m.text,v.x+Math.cos(mid)*lr,v.y+Math.sin(mid)*lr+4,m.hot?hot:ink,m.at==='E'?'right':'center')}
+  const it='italic 700 15px "Space Grotesk",sans-serif';
+  text('A',A.x-14,A.y+4,ink,'right',it);text('B',B.x+14,B.y+4,ink,'left',it);text('P',Pt.x,Pt.y+20,ink,'center',it);
+  if(ex.sides.AB)text(ex.sides.AB,(A.x+B.x)/2,A.y-9,ink);
+  if(ex.sides.AP)text(ex.sides.AP,(A.x+Pt.x)/2-9,(A.y+Pt.y)/2+12,ink,'right');
+  if(ex.sides.BP)text(ex.sides.BP,(B.x+Pt.x)/2+9,(B.y+Pt.y)/2+12,ink,'left')}
+function newTrig(force){tg.ex=genTrig(force);tg.i=0;tg.clean=true;$('t-statement').innerHTML=tg.ex.statement;$('t-steps').innerHTML='';addStep();drawTri()}
+function addStep(){
+  const s=tg.ex.steps[tg.i],el=document.createElement('div');el.className='panel';tg.tries=0;
+  el.innerHTML='<div><b>'+'abc'[tg.i]+')</b> '+s.q+'</div><div class="row">'+(s.opts?s.opts.map((o,k)=>'<button class="plain pick" data-k="'+k+'">'+o+'</button>').join('')
+    :'<input class="num" style="width:110px" type="text" inputmode="text" autocomplete="off" id="t-in'+tg.i+'" aria-label="Respuesta"><span class="math">'+s.unit+'</span><button class="go">Comprobar</button>')+'</div><div class="feedback" hidden></div>';
+  $('t-steps').appendChild(el);
+  const fb=el.querySelector('.feedback');
+  const done=ok=>{fb.hidden=false;fb.className='feedback '+(ok?'ok':'bad');fb.innerHTML=(ok?'<b>Correcto.</b> ':'<b>No era.</b> ')+s.work;
+    el.querySelectorAll('button,input').forEach(x=>{x.disabled=true});if(!ok)tg.clean=false;tg.i++;
+    if(tg.i<tg.ex.steps.length)addStep();else{ch.total++;if(tg.clean)ch.ok++;updateScore()}drawTri()};
+  const miss=()=>{tg.tries++;if(tg.tries>=2)return done(false);fb.hidden=false;fb.className='feedback bad';fb.innerHTML='Todavía no. Pista: '+s.hint};
+  if(s.opts)el.querySelectorAll('.pick').forEach(b=>{b.onclick=()=>+b.dataset.k===s.correct?done(true):miss()});
+  else{const inp=el.querySelector('input'),go=()=>{const v=parseNum(inp.value.replace(/[°ºm\s]/g,''));
+      if(isNaN(v)){fb.hidden=false;fb.className='feedback bad';fb.textContent='Escribí un número, por ejemplo 56,3.';return}
+      s.ans.some(a=>Math.abs(v-a)<=s.tol)?done(true):miss()};
+    el.querySelector('.go').onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go()}}}
+
+/* selector de tipo de desafio */
+let chMode='poli',chCur=null;
+function nextChallenge(){chCur=chMode==='mix'?rnd(['poli','trig']):chMode;
+  $('poly-ch').hidden=chCur!=='poli';$('trig-ch').hidden=chCur!=='trig';$('open-in').hidden=true;
+  chCur==='poli'?newChallenge():newTrig()}
+const paintCh=()=>{if(chCur==='poli')drawOpts();else if(chCur==='trig')drawTri()};
+$('ch-mode').onclick=e=>{const m=e.target.dataset.m;if(!m)return;chMode=m;
+  [...$('ch-mode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));nextChallenge()};
 
 /* ---------- pestañas y arranque ---------- */
 function showTab(name){const ex=name==='explorar';
   $('explorar').hidden=!ex;$('desafio').hidden=ex;
   $('tab-explorar').setAttribute('aria-selected',ex);$('tab-desafio').setAttribute('aria-selected',!ex);
-  if(ex)redraw();else{if(!ch.target)newChallenge();else drawOpts()}}
+  if(ex)redraw();else if(!chCur)nextChallenge();else paintCh()}
 $('tab-explorar').onclick=()=>showTab('explorar');$('tab-desafio').onclick=()=>showTab('desafio');
-const repaint=()=>{redraw();if(ch.target&&!$('desafio').hidden)drawOpts()};
-new ResizeObserver(repaint).observe(cv);window.addEventListener('resize',repaint);
+const repaint=()=>{redraw();if(!$('desafio').hidden)paintCh()};
+new ResizeObserver(repaint).observe(cv);new ResizeObserver(repaint).observe($('t-cv'));window.addEventListener('resize',repaint);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',repaint);
 new MutationObserver(repaint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(repaint);
