@@ -1,3 +1,6 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Polinomios de Bauti</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
@@ -20,7 +23,7 @@
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--paper);color:var(--ink);font:15px/1.5 var(--f-body);
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--f-body);
   padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -41,7 +44,7 @@ sup{font-size:.7em;line-height:0}
 
 .explore{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);grid-template-areas:"in graph" "ficha graph";gap:18px;align-items:start}
 .in{grid-area:in}.graphbox{grid-area:graph;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}.ficha{grid-area:ficha}
-@media (max-width:820px){.explore{grid-template-columns:minmax(0,1fr);grid-template-areas:"in" "graph" "ficha"}.graphbox{position:static}}
+
 .block{display:flex;flex-direction:column;gap:12px;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px}
 
@@ -68,7 +71,7 @@ input[type=range]{width:100%;accent-color:var(--curve)}
 .canvasbox{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 canvas{display:block;width:100%}
 #cv{aspect-ratio:4/3;max-height:74vh;touch-action:none;cursor:crosshair}
-@media (max-width:820px){#cv{aspect-ratio:1/1}}
+
 .zoom{position:absolute;right:8px;top:8px;display:flex;gap:4px}
 .zoom button{border:1px solid var(--line);background:var(--panel);border-radius:8px;min-width:34px;height:34px;font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink-soft)}
@@ -101,26 +104,70 @@ ul.roots b{font-family:var(--f-math);color:var(--root)}
 .score{font:600 14px var(--f-math);color:var(--ink-soft)}
 .feedback{border-radius:10px;padding:10px 12px;font-size:14px}
 .feedback.ok{background:var(--ok-bg)}.feedback.bad{background:var(--bad-bg)}
+.m-only,.keys,.tabs svg{display:none}
+
+/* ---------- celular: grafico fijo arriba, barra de navegacion abajo ---------- */
+@media (max-width:820px){
+  body{font-size:16px;padding-block:12px calc(88px + env(safe-area-inset-bottom,0px))}
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+  .wrap{gap:12px}
+  h1{font-size:20px}h1 small{display:none}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;border-radius:0;border-width:1px 0 0;
+    padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+  .tabs button{flex:1;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600}
+  .tabs button+button{border-left:0}
+  .tabs button[aria-selected="true"]{background:none;color:var(--curve)}
+  .tabs svg{display:block;width:26px;height:26px}
+  .m-only{display:revert}.d-only{display:none}
+  .zoom{top:auto;bottom:8px}
+  .seg{display:flex;width:100%}
+  .seg button{flex:1;min-height:46px;font-size:15px;padding:6px 4px}
+  .explore{display:flex;flex-direction:column;gap:12px}
+  .graphbox{order:-1;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);padding-bottom:6px;gap:6px}
+  #cv{aspect-ratio:4/3;max-height:40vh}
+  .legend{font-size:12px;gap:2px 12px}.legend span:last-child{display:none}
+  .explore:not(.show-ficha) .ficha,.explore.show-ficha .in .panel{display:none}
+  .field input{font-size:19px;padding:14px 0}
+  .num{font-size:17px;padding:10px 6px}
+  .chips button{padding:9px 13px;font-size:14px}
+  .keys{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+  .keys button{min-height:46px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--paper);font:600 19px var(--f-math)}
+  .root-row{grid-template-columns:auto 76px minmax(0,1fr) 44px;row-gap:10px}
+  .root-row .del{width:44px;height:44px;font-size:20px}
+  .pair{grid-template-columns:auto 88px minmax(0,1fr)}
+  input[type=range]{height:34px}
+  .plain,.go{min-height:48px;font-size:16px}
+  .zoom button{min-width:42px;height:42px}
+  .opt canvas{aspect-ratio:16/10}.opt .tag{font-size:17px}.opt .why{font-size:15px}
+  .pick{flex:1}
+  .statement{font-size:17px}
+  .feedback{font-size:15px}
+  #next{flex:1}
+}
 </style>
 
 <div class="wrap">
   <header>
     <h1>Polinomios de Bauti<small>Escribí una función, mirá dónde corta los ejes y entrená el ojo para el examen.</small></h1>
     <div class="tabs" role="tablist">
-      <button id="tab-explorar" role="tab" aria-selected="true">Graficar</button>
-      <button id="tab-desafio" role="tab" aria-selected="false">Desafío</button>
+      <button id="tab-explorar" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 3v17h17"/><path d="M6 17c3-14 5-14 7-6s4 6 7-6"/></svg>Graficar</button>
+      <button id="tab-desafio" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Desafío</button>
     </div>
   </header>
 
   <section id="explorar" class="explore">
     <div class="in block">
       <div class="seg" style="align-self:flex-start">
-        <button id="mode-formula" aria-pressed="true">Escribir la fórmula</button>
-        <button id="mode-raices" aria-pressed="false">Armar con raíces</button>
+        <button id="mode-formula" aria-pressed="true"><span class="d-only">Escribir la fórmula</span><span class="m-only">Fórmula</span></button>
+        <button id="mode-raices" aria-pressed="false"><span class="d-only">Armar con raíces</span><span class="m-only">Raíces</span></button>
+        <button id="mode-ficha" class="m-only" aria-pressed="false">Ficha</button>
       </div>
 
       <div id="box-formula" class="panel">
         <label class="field"><span class="math">f(x) =</span><input id="expr" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></label>
+        <div class="keys" id="keys" aria-label="Teclas rápidas">
+          <button data-k="x">x</button><button data-k="^">^</button><button data-k="(">(</button><button data-k=")">)</button><button data-k="+">+</button><button data-k="-">−</button><button data-k="/">/</button><button data-k="del" aria-label="Borrar">⌫</button>
+        </div>
         <div id="expr-msg" class="msg" role="status"></div>
         <div class="chips" id="examples"></div>
         <p class="hint">Potencias con <span class="math">^</span> (<span class="math">x^2</span>), fracciones con <span class="math">/</span> (<span class="math">1/2</span>). Podés pegar paréntesis sin el por: <span class="math">2(x-1)(x+3)</span>.</p>
@@ -454,10 +501,19 @@ function setMode(mode){
   if(mode==='raices'){if(st.cur&&st.cur.full&&st.cur.roots.length)st.builder={a:st.cur.a,roots:st.cur.roots.map(o=>({r:o.r,m:o.m}))}}
   else if(st.cur){$('expr').value=asciiFactored(st.cur.a,st.cur.roots)}
   st.mode=mode;showMode();if(mode==='raices'){renderRows();fromBuilder(true)}else fromFormula(true)}
+let fichaView=false;
 function showMode(){const f=st.mode==='formula';
-  $('mode-formula').setAttribute('aria-pressed',f);$('mode-raices').setAttribute('aria-pressed',!f);
+  $('mode-formula').setAttribute('aria-pressed',f&&!fichaView);$('mode-raices').setAttribute('aria-pressed',!f&&!fichaView);
+  $('mode-ficha').setAttribute('aria-pressed',fichaView);$('explorar').classList.toggle('show-ficha',fichaView);
   $('box-formula').hidden=!f;$('box-raices').hidden=f}
-$('mode-formula').onclick=()=>setMode('formula');$('mode-raices').onclick=()=>setMode('raices');
+$('mode-formula').onclick=()=>{fichaView=false;showMode();setMode('formula')};
+$('mode-raices').onclick=()=>{fichaView=false;showMode();setMode('raices')};
+$('mode-ficha').onclick=()=>{fichaView=true;showMode()};
+matchMedia('(max-width:820px)').addEventListener('change',e=>{if(!e.matches&&fichaView){fichaView=false;showMode()}});
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();
+  const inp=$('expr'),k=b.dataset.k,on=document.activeElement===inp;let s=on?inp.selectionStart:inp.value.length,t=on?inp.selectionEnd:s;
+  if(k==='del'){if(s===t&&s>0)s--;inp.value=inp.value.slice(0,s)+inp.value.slice(t)}else{inp.value=inp.value.slice(0,s)+k+inp.value.slice(t);s+=k.length}
+  if(on)inp.setSelectionRange(s,s);fromFormula(true)});
 $('expr').oninput=()=>fromFormula(true);
 $('examples').innerHTML=EXAMPLES.map(e=>'<button>'+e+'</button>').join('');
 $('examples').onclick=e=>{if(e.target.tagName==='BUTTON'){$('expr').value=e.target.textContent;fromFormula(true)}};
@@ -549,7 +605,7 @@ $('check-a').onclick=()=>{
   if(ch.aTries>=2)$('open-in').hidden=false};
 $('ans-a').addEventListener('keydown',e=>{if(e.key==='Enter')$('check-a').click()});
 $('next').onclick=()=>nextChallenge();
-$('open-in').onclick=()=>{const t=ch.target;st.builder={a:t.a,roots:t.roots.map(o=>({r:o.r,m:o.m}))};st.mode='raices';showMode();renderRows();showTab('explorar');fromBuilder(true)};
+$('open-in').onclick=()=>{const t=ch.target;st.builder={a:t.a,roots:t.roots.map(o=>({r:o.r,m:o.m}))};st.mode='raices';fichaView=false;showMode();renderRows();showTab('explorar');fromBuilder(true)};
 
 /* ---------- desafio: trigonometria ---------- */
 const DG=Math.PI/180,sind=x=>Math.sin(x*DG),cosd=x=>Math.cos(x*DG),f1=v=>fmtDec(v,1),f3=v=>fmtDec(v,3);
